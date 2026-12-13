@@ -5,10 +5,8 @@ const api = axios.create({
   timeout: 15000,
 })
 
-let refreshing: Promise<string> | null = null
-
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const token = localStorage.getItem('ops_access_token')
+  const token = sessionStorage.getItem('ops_access_token')
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
@@ -16,23 +14,12 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const original = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined
-    const refresh = localStorage.getItem('ops_refresh_token')
-    if (error.response?.status !== 401 || !original || original._retry || !refresh || original.url?.includes('/auth/')) {
-      return Promise.reject(error)
+    if(error.response?.status===401){
+      sessionStorage.removeItem('ops_access_token')
+      sessionStorage.removeItem('ops_user')
+      location.replace('/login')
     }
-    original._retry = true
-    refreshing ||= axios.post('/api/auth/refresh', { refresh_token: refresh }).then((res) => {
-      const data = res.data.data
-      localStorage.setItem('ops_access_token', data.access_token)
-      localStorage.setItem('ops_refresh_token', data.refresh_token)
-      localStorage.setItem('ops_user', JSON.stringify(data.user))
-      return data.access_token as string
-    }).finally(() => { refreshing = null })
-    const token = await refreshing
-    original.headers.Authorization = `Bearer ${token}`
-    return api(original)
-  },
+    return Promise.reject(error)
+  }
 )
-
 export default api

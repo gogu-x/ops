@@ -6,7 +6,7 @@ the backend from the `gotree` parent directory automatically.
 
 ```bash
 cp .env.example .env
-# Change all passwords and OPS_JWT_SECRET in .env.
+# Set database credentials, CENTER_URL and CENTER_OPS_SERVICE_KEY.
 docker compose up -d --build
 ```
 

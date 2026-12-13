@@ -6,28 +6,37 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/gogu-x/ops/admin/internal/application"
-	"github.com/gogu-x/ops/admin/internal/auth"
 	"github.com/gogu-x/ops/admin/internal/environment"
 	"github.com/gogu-x/ops/admin/internal/project"
 	"github.com/gogu-x/ops/admin/internal/servicetype"
-	"github.com/gogu-x/ops/admin/internal/users"
-	"github.com/gogu-x/ops/conf"
 	"github.com/gogu-x/ops/instance"
 	"github.com/gogu-x/ops/model"
 )
 
 func newTestActor(t *testing.T) *AdminService {
 	t.Helper()
-	conf.JWTSecret = "test-secret"
-	conf.AccessTTLMin = 15
-	conf.RefreshTTLDays = 7
-	conf.AdminPassword = "admin-password"
-
-	repo := users.NewMemoryRepository()
+	center := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v1/sso/verify" {
+			w.WriteHeader(404)
+			return
+		}
+		token := r.Header.Get("Authorization")
+		u := model.User{ID: "admin", Username: "admin", Role: "admin"}
+		if token != "Bearer admin" {
+			if !strings.HasPrefix(token, "Bearer viewer-") {
+				w.WriteHeader(401)
+				return
+			}
+			u = model.User{ID: "viewer", Username: "viewer", Role: "user", ProjectIDs: []string{strings.TrimPrefix(token, "Bearer viewer-")}, Permissions: []string{"projects.view"}}
+		}
+		json.NewEncoder(w).Encode(centerReply{User: u})
+	}))
+	t.Cleanup(center.Close)
 	app := application.New(
 		application.NewTreeGateway(20*time.Second),
 		project.NewMemoryRepository(),
@@ -35,10 +44,7 @@ func newTestActor(t *testing.T) *AdminService {
 		servicetype.NewMemoryRepository(),
 		instance.NewMemoryRepository(),
 	)
-	a := &AdminService{auth: auth.NewService(repo), app: app}
-	if err := a.auth.Bootstrap(context.Background()); err != nil {
-		t.Fatalf("bootstrap auth: %v", err)
-	}
+	a := &AdminService{auth: &centerClient{center.URL}, app: app}
 	return a
 }
 
@@ -58,29 +64,15 @@ func TestRouterHealthAndAuthentication(t *testing.T) {
 		t.Fatalf("unauthenticated /api/me status = %d, want %d", unauthorized.Code, http.StatusUnauthorized)
 	}
 
-	loginBody := bytes.NewBufferString(`{"username":"admin","password":"admin-password"}`)
-	loginRequest := httptest.NewRequest(http.MethodPost, "/api/auth/login", loginBody)
-	loginRequest.Header.Set("Content-Type", "application/json")
-	login := httptest.NewRecorder()
-	router.ServeHTTP(login, loginRequest)
-	if login.Code != http.StatusOK {
-		t.Fatalf("login status = %d, want %d; body=%s", login.Code, http.StatusOK, login.Body.String())
+	for _, path := range []string{"/api/auth/login", "/api/users"} {
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, httptest.NewRequest("POST", path, nil))
+		if w.Code != 404 {
+			t.Fatal(path, w.Code)
+		}
 	}
-
-	var response struct {
-		Data struct {
-			AccessToken string `json:"access_token"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(login.Body.Bytes(), &response); err != nil {
-		t.Fatalf("decode login response: %v", err)
-	}
-	if response.Data.AccessToken == "" {
-		t.Fatal("login response has no access token")
-	}
-
 	pingRequest := httptest.NewRequest(http.MethodGet, "/api/admin/ping", nil)
-	pingRequest.Header.Set("Authorization", "Bearer "+response.Data.AccessToken)
+	pingRequest.Header.Set("Authorization", "Bearer admin")
 	ping := httptest.NewRecorder()
 	router.ServeHTTP(ping, pingRequest)
 	if ping.Code != http.StatusOK {
@@ -113,23 +105,7 @@ func TestManagedUserProjectScopeAndPermissions(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	adminToken := loginToken(t, router, "admin", "admin-password")
-	create := httptest.NewRequest(http.MethodPost, "/api/users", bytes.NewBufferString(`{"username":"viewer1","password":"viewer-password","role":"user","project_ids":["`+allowedProject.ID+`"],"permissions":["projects.view"]}`))
-	create.Header.Set("Content-Type", "application/json")
-	create.Header.Set("Authorization", "Bearer "+adminToken)
-	created := httptest.NewRecorder()
-	router.ServeHTTP(created, create)
-	if created.Code != http.StatusCreated {
-		t.Fatalf("create user status = %d, want %d; body=%s", created.Code, http.StatusCreated, created.Body.String())
-	}
-	var createdUser struct {
-		Data model.User `json:"data"`
-	}
-	if err := json.Unmarshal(created.Body.Bytes(), &createdUser); err != nil {
-		t.Fatal(err)
-	}
-
-	userToken := loginToken(t, router, "viewer1", "viewer-password")
+	userToken := "viewer-" + allowedProject.ID
 	projectsRequest := httptest.NewRequest(http.MethodGet, "/api/projects", nil)
 	projectsRequest.Header.Set("Authorization", "Bearer "+userToken)
 	projectsResponse := httptest.NewRecorder()
@@ -156,41 +132,10 @@ func TestManagedUserProjectScopeAndPermissions(t *testing.T) {
 		t.Fatalf("ungranted service management status = %d, want %d", manageResponse.Code, http.StatusForbidden)
 	}
 
-	updateBody := `{"username":"viewer1","role":"user","project_ids":["` + allowedProject.ID + `"],"permissions":["projects.view"],"disabled":true}`
-	updateRequest := httptest.NewRequest(http.MethodPut, "/api/users/"+createdUser.Data.ID, bytes.NewBufferString(updateBody))
-	updateRequest.Header.Set("Content-Type", "application/json")
-	updateRequest.Header.Set("Authorization", "Bearer "+adminToken)
-	updateResponse := httptest.NewRecorder()
-	router.ServeHTTP(updateResponse, updateRequest)
-	if updateResponse.Code != http.StatusOK {
-		t.Fatalf("disable user status = %d, want %d; body=%s", updateResponse.Code, http.StatusOK, updateResponse.Body.String())
+	projectsRequest.Header.Set("Authorization", "Bearer revoked")
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, projectsRequest)
+	if w.Code != 401 {
+		t.Fatal(w.Code)
 	}
-	meRequest := httptest.NewRequest(http.MethodGet, "/api/me", nil)
-	meRequest.Header.Set("Authorization", "Bearer "+userToken)
-	meResponse := httptest.NewRecorder()
-	router.ServeHTTP(meResponse, meRequest)
-	if meResponse.Code != http.StatusUnauthorized {
-		t.Fatalf("disabled user /me status = %d, want %d", meResponse.Code, http.StatusUnauthorized)
-	}
-
-}
-
-func loginToken(t *testing.T, router http.Handler, username, password string) string {
-	t.Helper()
-	request := httptest.NewRequest(http.MethodPost, "/api/auth/login", bytes.NewBufferString(`{"username":"`+username+`","password":"`+password+`"}`))
-	request.Header.Set("Content-Type", "application/json")
-	response := httptest.NewRecorder()
-	router.ServeHTTP(response, request)
-	if response.Code != http.StatusOK {
-		t.Fatalf("login %q status = %d, want %d; body=%s", username, response.Code, http.StatusOK, response.Body.String())
-	}
-	var result struct {
-		Data struct {
-			AccessToken string `json:"access_token"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
-		t.Fatal(err)
-	}
-	return result.Data.AccessToken
 }

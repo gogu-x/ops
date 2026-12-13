@@ -7,7 +7,6 @@ import ServiceTypes from '../views/ServiceTypes.vue'
 import Rollouts from '../views/Rollouts.vue'
 import AutoOpen from '../views/AutoOpen.vue'
 import Projects from '../views/Projects.vue'
-import Permissions from '../views/Permissions.vue'
 import { hasUserPermission } from '../stores/auth'
 
 function defaultPathForUser(user: { role?: string; permissions?: string[] }) {
@@ -30,19 +29,15 @@ const router = createRouter({
     { path: '/services/rollouts', component: Rollouts },
     { path: '/services/auto-open', component: AutoOpen },
     { path: '/projects', component: Projects },
-    { path: '/permissions', component: Permissions },
   ],
 })
 
 router.beforeEach((to) => {
-  if (!to.meta.public && !localStorage.getItem('ops_access_token')) return '/login'
+  if (!to.meta.public && !sessionStorage.getItem('ops_access_token')) return '/login'
   let user: { role?: string; permissions?: string[] }
-  try { user = JSON.parse(localStorage.getItem('ops_user') || '{}') } catch { user = {} }
-  if (to.path === '/login' && localStorage.getItem('ops_access_token')) return defaultPathForUser(user)
+  try { user = JSON.parse(sessionStorage.getItem('ops_user') || '{}') } catch { user = {} }
+  if (to.path === '/login' && sessionStorage.getItem('ops_access_token')) return defaultPathForUser(user)==='/login'?true:defaultPathForUser(user)
   if (to.path === '/' && !hasUserPermission(user, 'dashboard.view')) return defaultPathForUser(user)
-  if (to.path === '/permissions') {
-    if (user.role !== 'admin') return defaultPathForUser(user)
-  }
   if (to.path === '/services/types' && hasUserPermission(user, 'service_types.view')) return
   if (to.path.startsWith('/services') && !hasUserPermission(user, 'services.view')) return defaultPathForUser(user)
   if (to.path === '/projects' && !hasUserPermission(user, 'projects.view')) return defaultPathForUser(user)

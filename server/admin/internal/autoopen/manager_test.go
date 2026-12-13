@@ -3,16 +3,14 @@ package autoopen
 import (
 	"context"
 	"errors"
+	"github.com/gogu-x/ops/instance"
+	"github.com/gogu-x/ops/model"
+	"go.mongodb.org/mongo-driver/v2/bson"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"time"
-
-	"github.com/gogu-x/ops/admin/internal/users"
-	"github.com/gogu-x/ops/instance"
-	"github.com/gogu-x/ops/model"
-	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 type testGameServices struct {
@@ -79,11 +77,9 @@ func testManager(t *testing.T) (*Manager, *testGameServices, model.User, model.A
 	if err := app.Create(ctx, template); err != nil {
 		t.Fatal(err)
 	}
-	operators := users.NewMemoryRepository()
+
 	user := model.User{ID: "operator", Username: "operator", Role: model.RoleAdmin}
-	if err := operators.CreateUser(ctx, user); err != nil {
-		t.Fatal(err)
-	}
+	operators := testOperator{user}
 	manager := NewManager(repo, app, operators, func([]string) (func(), error) {
 		return func() {}, nil
 	})
@@ -218,3 +214,7 @@ func TestAutoOpenPolicyBSONKeepsScheduleAndLeaseFields(t *testing.T) {
 		t.Fatalf("策略 BSON 往返数据不匹配: %+v", roundTrip)
 	}
 }
+
+type testOperator struct{ user model.User }
+
+func (o testOperator) FindUserByID(context.Context, string) (model.User, error) { return o.user, nil }

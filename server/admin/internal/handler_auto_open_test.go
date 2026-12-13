@@ -32,7 +32,7 @@ func TestAutoOpenRoutesSaveDraftAndEnable(t *testing.T) {
 	a.app = application.New(nil, nil, nil, types, instances)
 	a.autoOpen = autoopen.NewManager(autoopen.NewMemoryRepository(), a.app, nil, nil)
 	router := a.newRouter()
-	token := loginToken(t, router, "admin", "admin-password")
+	token := "admin"
 	request := func(method, path string, input any, status int) *httptest.ResponseRecorder {
 		t.Helper()
 		payload, err := json.Marshal(input)

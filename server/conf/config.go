@@ -1,8 +1,6 @@
 package conf
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"strings"
 
 	"github.com/urfave/cli/v3"
@@ -23,15 +21,6 @@ var (
 
 	// NatsURL NATS 连接地址
 	NatsURL = "nats://127.0.0.1:4222"
-
-	// JWTSecret JWT 签名密钥
-	JWTSecret = "jwt-secret"
-
-	AdminPassword = "admin-password"
-
-	AccessTTLMin = 15
-
-	RefreshTTLDays = 7
 )
 
 // ConnectionFlags returns flags shared by all service entrypoints. Values passed
@@ -45,8 +34,6 @@ func ConnectionFlags() []cli.Flag {
 		&cli.StringFlag{Name: "mongo-username", Usage: "MongoDB authentication username"},
 		&cli.StringFlag{Name: "mongo-password", Usage: "MongoDB authentication password"},
 		&cli.StringFlag{Name: "nats-url", Usage: "NATS connection URI"},
-		&cli.StringFlag{Name: "jwt-secret", Usage: "JWT signing secret"},
-		&cli.StringFlag{Name: "admin-password", Usage: "admin-password"},
 	}
 }
 
@@ -69,12 +56,6 @@ func LoadAndApply(c *cli.Command) error {
 	if c.IsSet("nats-url") {
 		NatsURL = c.String("nats-url")
 	}
-	if c.IsSet("jwt-secret") {
-		JWTSecret = c.String("jwt-secret")
-	}
-	if c.IsSet("admin-password") {
-		AdminPassword = c.String("admin-password")
-	}
 	return nil
 }
 
@@ -84,12 +65,4 @@ func splitEndpoints(value string) []string {
 		endpoints[i] = strings.TrimSpace(endpoints[i])
 	}
 	return endpoints
-}
-
-func RandomSecret() string {
-	buf := make([]byte, 32)
-	if _, err := rand.Read(buf); err != nil {
-		return "development-secret-change-me"
-	}
-	return hex.EncodeToString(buf)
 }

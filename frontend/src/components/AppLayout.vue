@@ -24,7 +24,6 @@ const navigation = computed(() => {
     { path: '/services/types', label: '服务类型', icon: Collection, visible: !canViewServices && canViewServiceTypes, children: [] },
     { path: '/projects', label: '项目', icon: FolderOpened, visible: auth.hasPermission('projects.view'), children: [] },
     { path: '/hosts', label: '主机', icon: Monitor, visible: auth.hasPermission('hosts.view'), children: [] },
-    { path: '/permissions', label: '权限', icon: User, visible: auth.user?.role === 'admin', children: [] },
   ]
   return items.filter((item) => item.visible).map((item) => ({ ...item, children: item.children.filter((child) => child.visible) }))
 })

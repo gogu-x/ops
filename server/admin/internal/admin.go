@@ -9,13 +9,11 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gogu-x/ops/admin/internal/application"
-	"github.com/gogu-x/ops/admin/internal/auth"
 	"github.com/gogu-x/ops/admin/internal/autoopen"
 	"github.com/gogu-x/ops/admin/internal/environment"
 	"github.com/gogu-x/ops/admin/internal/project"
 	"github.com/gogu-x/ops/admin/internal/rollout"
 	"github.com/gogu-x/ops/admin/internal/servicetype"
-	"github.com/gogu-x/ops/admin/internal/users"
 	"github.com/gogu-x/ops/conf"
 	"github.com/gogu-x/ops/instance"
 	"github.com/gogu-x/tree"
@@ -26,7 +24,7 @@ import (
 // into handler_*.go files so this type remains an infrastructure boundary.
 type AdminService struct {
 	ensureServiceTypeIndexes func(context.Context) error
-	auth                     *auth.Service
+	auth                     *centerClient
 	http                     *http.Server
 	app                      *application.Service
 	operations               *serviceOperationManager
@@ -34,13 +32,13 @@ type AdminService struct {
 	autoOpen                 *autoopen.Manager
 }
 
-// NewAdminService wires the admin actor's dependencies: a Mongo-backed auth
+// NewAdminService wires the admin actor's dependencies: a project center auth
 // repository, and Mongo-backed project/service-type/service-instance
 // repositories used by the application layer. Hosts are reached through
 // the actor Gateway (ops-host), since the host actor owns its own Mongo
 // repository.
 func NewAdminService(mongodbData *mongo.Database) *AdminService {
-	authRepo := users.NewMongoRepository(mongodbData)
+	authRepo := newCenter()
 	serviceTypes := servicetype.NewMongoRepository(mongodbData)
 	app := application.New(
 		application.NewTreeGateway(20*time.Second),
@@ -61,7 +59,7 @@ func NewAdminService(mongodbData *mongo.Database) *AdminService {
 	operations := newServiceOperationManager(app, rolloutRepo)
 	return &AdminService{
 		ensureServiceTypeIndexes: serviceTypes.EnsureIndexes,
-		auth:                     auth.NewService(authRepo),
+		auth:                     authRepo,
 		app:                      app,
 		rollouts:                 rollout.NewManager(rolloutRepo, app),
 		operations:               operations,
@@ -81,9 +79,6 @@ func (a *AdminService) OnInit(_ tree.Context) {
 		}
 	}
 
-	if err := a.auth.Bootstrap(context.Background()); err != nil {
-		panic("bootstrap admin: " + err.Error())
-	}
 	if err := a.rollouts.Start(); err != nil {
 		panic("initialize rollout manager: " + err.Error())
 	}

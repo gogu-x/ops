@@ -16,7 +16,7 @@ func (a *AdminService) newRouter() *gin.Engine {
 func (a *AdminService) registerRoutes(r *gin.Engine) {
 	r.GET("/health", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"status": "ok", "service": "ops"}) })
 	api := r.Group("/api")
-	a.registerAuthRoutes(api)
+	api.POST("/sso/exchange", a.exchange)
 
 	protected := api.Group("")
 	protected.Use(a.authMiddleware())
@@ -29,7 +29,7 @@ func (a *AdminService) registerRoutes(r *gin.Engine) {
 	a.registerRolloutRoutes(protected)
 	a.registerRolloutTemplateRoutes(protected)
 	a.registerAutoOpenRoutes(protected)
-	a.registerUserRoutes(protected)
+
 	protected.GET("/admin/ping", requireRole("admin"), func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"ok": true}) })
 }
 

@@ -3,31 +3,22 @@
 ## 当前落地架构
 
 - Go 后端入口：`server/main.go` 使用 `tree.Spawn` 启动 HTTP Actor 和 Host Actor。
-- HTTP Actor：`server/ops/internal/ops.go`，Gin 承载 HTTP、JWT 和基础 RBAC。
+- HTTP Actor：`server/ops/internal/ops.go`，Gin 承载 HTTP、统一认证 和基础 RBAC。
 - 公共入口：`server/ops/external.go` 的 `ops.NewPos` 暴露 HTTP Actor。
 - 主机 Actor：`server/ops/host/actor.go`，处理主机配置和 Docker 连通性测试。
 - Docker 管理：`server/ops/host/docker.go`，统一使用 Docker TCP 2376 + TLS Client 连接。
-- 持久化：当前用户、Token 和主机支持内存仓储；配置 `OPS_MONGO_URI` 后使用 MongoDB `ops_platform` 数据库。
+- 持久化：管理员由项目中心管理，业务数据使用 MongoDB `ops_platform` 数据库。
 - 前端：Vue3 + TypeScript + Vite + Pinia + Vue Router + Element Plus，独立由 nginx 部署。
 
 ## 运行后端
 
 ```powershell
-$env:OPS_JWT_SECRET = "change-this-in-production"
-$env:OPS_ADMIN_PASSWORD = "change-admin-password"
-# 可选：启用 MongoDB
-$env:OPS_MONGO_URI = "mongodb://127.0.0.1:27017"
+$env:CENTER_URL = "http://127.0.0.1:7000"
 cd server
 go run .
 ```
 
-健康检查：`GET http://127.0.0.1:8090/health`
-
-登录：`POST /api/auth/login`
-
-```json
-{"username":"admin","password":"change-admin-password"}
-```
+通过项目中心的 OPS 入口登录。OPS 每次请求均向项目中心核验会话及权限。定时开服使用两端相同的 CENTER_OPS_SERVICE_KEY（至少 32 字节）重新查询执行人权限。旧账号、密码和刷新令牌均不再生效。
 
 ## 当前目录约定
 

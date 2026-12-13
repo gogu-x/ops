@@ -12,13 +12,6 @@ export interface User {
   disabled: boolean
 }
 
-interface TokenData {
-  access_token: string
-  refresh_token: string
-  expires_in: number
-  user: User
-}
-
 export function hasUserPermission(user: { role?: string; permissions?: string[] } | null, permission: UserPermission) {
   if (user?.role === 'admin') return true
   const permissions = user?.permissions || []
@@ -30,36 +23,19 @@ export function hasUserPermission(user: { role?: string; permissions?: string[] 
 }
 
 export const useAuthStore = defineStore('auth', () => {
-  const accessToken = ref(localStorage.getItem('ops_access_token') || '')
-  const refreshToken = ref(localStorage.getItem('ops_refresh_token') || '')
-  const user = ref<User | null>(JSON.parse(localStorage.getItem('ops_user') || 'null'))
+  const accessToken = ref(sessionStorage.getItem('ops_access_token') || '')
+  const user = ref<User | null>(JSON.parse(sessionStorage.getItem('ops_user') || 'null'))
   const isAuthenticated = computed(() => Boolean(accessToken.value))
 
   function hasPermission(permission: UserPermission) {
     return hasUserPermission(user.value, permission)
   }
 
-  function save(data: TokenData) {
-    accessToken.value = data.access_token
-    refreshToken.value = data.refresh_token
-    user.value = data.user
-    localStorage.setItem('ops_access_token', data.access_token)
-    localStorage.setItem('ops_refresh_token', data.refresh_token)
-    localStorage.setItem('ops_user', JSON.stringify(data.user))
-  }
-
   function clear() {
     accessToken.value = ''
-    refreshToken.value = ''
     user.value = null
-    localStorage.removeItem('ops_access_token')
-    localStorage.removeItem('ops_refresh_token')
-    localStorage.removeItem('ops_user')
-  }
-
-  async function login(username: string, password: string) {
-    const { data } = await api.post('/auth/login', { username, password })
-    save(data.data)
+    sessionStorage.removeItem('ops_access_token')
+    sessionStorage.removeItem('ops_user')
   }
 
   async function loadCurrentUser() {
@@ -67,19 +43,11 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       const { data } = await api.get('/me')
       user.value = data.data
-      localStorage.setItem('ops_user', JSON.stringify(data.data))
+      sessionStorage.setItem('ops_user', JSON.stringify(data.data))
     } catch (error: any) {
       if (error?.response?.status === 401) clear()
     }
   }
 
-  async function logout() {
-    try {
-      if (refreshToken.value) await api.post('/auth/logout', { refresh_token: refreshToken.value })
-    } finally {
-      clear()
-    }
-  }
-
-  return { accessToken, refreshToken, user, isAuthenticated, hasPermission, login, loadCurrentUser, logout, save, clear }
+  return { accessToken,user,isAuthenticated,hasPermission,loadCurrentUser,logout:clear,clear }
 })
