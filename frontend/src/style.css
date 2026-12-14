@@ -164,96 +164,6 @@ body {
   }
 }
 
-/* ---------- Auth / Login ---------- */
-.auth-page {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  position: relative;
-  overflow: hidden;
-  background: radial-gradient(circle at 20% 20%, #1a3a6b 0%, #001529 55%, #000c17 100%);
-}
-
-.auth-page::before,
-.auth-page::after {
-  content: "";
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(60px);
-  opacity: 0.35;
-  pointer-events: none;
-}
-
-.auth-page::before {
-  width: 420px;
-  height: 420px;
-  background: #1677ff;
-  top: -120px;
-  right: -80px;
-}
-
-.auth-page::after {
-  width: 360px;
-  height: 360px;
-  background: #36cfc9;
-  bottom: -100px;
-  left: -60px;
-}
-
-.auth-card-wrap {
-  position: relative;
-  z-index: 1;
-  width: min(400px, calc(100vw - 32px));
-}
-
-.login-card {
-  width: 100%;
-  border: 0;
-  border-radius: 16px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
-}
-
-.login-card :deep(.el-card__body) {
-  padding: 40px 36px 32px;
-}
-
-.brand {
-  text-align: center;
-  margin-bottom: 28px;
-}
-
-.brand .brand-logo {
-  width: 52px;
-  height: 52px;
-  margin-bottom: 12px;
-}
-
-.brand h1 {
-  margin: 0 0 6px;
-  color: var(--ops-text);
-  font-size: 22px;
-  font-weight: 700;
-}
-
-.brand p {
-  margin: 0;
-  color: var(--ops-text-secondary);
-  font-size: 13px;
-}
-
-.full-width {
-  width: 100%;
-}
-
-.auth-footer {
-  position: relative;
-  z-index: 1;
-  margin-top: 24px;
-  text-align: center;
-  color: rgba(255, 255, 255, 0.45);
-  font-size: 12px;
-}
-
 /* ---------- List toolbar ---------- */
 .ops-list-panel {
   overflow: hidden;
@@ -452,8 +362,5 @@ body {
   }
 
   .ops-list-toolbar { padding-inline: 12px; }
-  .auth-page { padding: 24px 0; }
-  .login-card :deep(.el-card__body) { padding: 32px 22px 26px; }
-  .auth-footer { padding: 0 20px; line-height: 1.5; }
   .param-row { grid-template-columns: 1fr; }
 }

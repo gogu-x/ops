@@ -2,11 +2,9 @@
 
 ## 当前落地架构
 
-- Go 后端入口：`server/main.go` 使用 `tree.Spawn` 启动 HTTP Actor 和 Host Actor。
-- HTTP Actor：`server/ops/internal/ops.go`，Gin 承载 HTTP、统一认证 和基础 RBAC。
-- 公共入口：`server/ops/external.go` 的 `ops.NewPos` 暴露 HTTP Actor。
-- 主机 Actor：`server/ops/host/actor.go`，处理主机配置和 Docker 连通性测试。
-- Docker 管理：`server/ops/host/docker.go`，统一使用 Docker TCP 2376 + TLS Client 连接。
+- `server/main.go` 使用 `tree.Spawn` 启动管理、主机和服务实例三个 Actor。
+- `server/admin/external.go` 的 `admin.NewAdminService` 创建 HTTP 服务。Gin 路由通过项目中心认证会话，按项目范围和操作权限授权。
+- `server/host/internal/actor.go` 处理主机配置和连通性测试，`docker.go` 管理 Docker TCP 2376 + TLS 连接。
 - 持久化：管理员由项目中心管理，业务数据使用 MongoDB `ops_platform` 数据库。
 - 前端：Vue3 + TypeScript + Vite + Pinia + Vue Router + Element Plus，独立由 nginx 部署。
 
@@ -18,38 +16,24 @@ cd server
 go run .
 ```
 
-通过项目中心的 OPS 入口登录。OPS 每次请求均向项目中心核验会话及权限。定时开服使用两端相同的 CENTER_OPS_SERVICE_KEY（至少 32 字节）重新查询执行人权限。旧账号、密码和刷新令牌均不再生效。
+管理员在项目中心编辑跳转入口，填写可信的 OPS 前端网址，勾选「使用 OPS 单点登录」并保存。旧的普通外链需勾选一次。成员从项目中心打开 OPS 后，前端用一次性票据换取会话，并在当前标签页保留签票页面的来源作为返回地址。
+
+OPS 使用 `POST /api/sso/exchange` 兑换票据。受保护的请求通过 `CENTER_URL` 向签发票据的 platform-server 实例核验会话及权限。定时开服使用两端相同的 `CENTER_OPS_SERVICE_KEY`（至少 32 字节）重新查询执行人权限。
 
 ## 当前目录约定
 
 ```text
 server/
 ├── main.go
-├── conf/
-│   └── config.go
-└── ops/
-    ├── external.go       公共 Actor 入口
-    ├── host/
-    │   ├── actor.go       Host Actor
-    │   ├── docker.go      Docker SDK + TCP TLS 2376 连接管理
-    │   └── repository.go  主机配置仓储
-    └── internal/
-        ├── ops.go         Gin HTTP Actor
-        ├── auth/
-        ├── model/
-        └── store/
-```
-
-后续新增 Actor 时直接在 `server/ops` 下新增目录，例如：
-
-```text
-server/ops/
-├── deploy/
-│   └── actor.go
-├── service/
-│   └── actor.go
-└── audit/
-    └── actor.go
+├── conf/                    运行配置
+├── admin/internal/
+│   ├── admin.go             HTTP Actor
+│   ├── center.go            项目中心客户端
+│   ├── handler_auth.go      换票、会话验证与权限检查
+│   └── permissions.go       项目及资源访问范围
+├── host/                    主机管理
+├── instance/                服务实例
+└── model/                   共享数据类型
 ```
 
 HTTP Actor 通过 `tree.Request(...).AwaitTimeout(...)` 请求 Host Actor，避免把主机业务逻辑写入 Gin Handler。部署、拉镜像等长耗时操作后续应独立为 Operation/Deploy Actor。
@@ -92,7 +76,7 @@ client.NewClientWithOpts(
 
 ## 服务类型管理
 
-服务类型由 `server/ops/service` Actor 管理，支持结构化参数：
+服务类型由 `server/admin/internal/servicetype` 管理，支持结构化参数。
 
 ```json
 {
@@ -115,4 +99,4 @@ PUT    /api/service-types/:id
 DELETE /api/service-types/:id
 ```
 
-前端页面：`frontend/src/views/Services.vue`，支持动态增删参数行、镜像配置、参数预览和编辑删除。写操作仅 admin 可用。
+前端页面 `frontend/src/views/ServiceTypes.vue` 按项目中心分配的服务类型权限提供新建、编辑和删除操作。

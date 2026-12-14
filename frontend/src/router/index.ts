@@ -7,7 +7,7 @@ import ServiceTypes from '../views/ServiceTypes.vue'
 import Rollouts from '../views/Rollouts.vue'
 import AutoOpen from '../views/AutoOpen.vue'
 import Projects from '../views/Projects.vue'
-import { hasUserPermission } from '../stores/auth'
+import { hasUserPermission } from '../utils/permissions'
 
 function defaultPathForUser(user: { role?: string; permissions?: string[] }) {
   if (hasUserPermission(user, 'dashboard.view')) return '/'

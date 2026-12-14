@@ -38,3 +38,13 @@ export type UserPermission =
   | 'service_types.edit'
   | 'service_types.delete'
 
+export function hasUserPermission(user: { role?: string; permissions?: string[] } | null, permission: UserPermission) {
+  if (user?.role === 'admin') return true
+  const permissions = user?.permissions || []
+  if (permissions.includes(permission)) return true
+  const module = permission.split('.')[0]
+  if (!['services', 'hosts', 'service_types'].includes(module)) return false
+  return permissions.includes(module + '.manage') ||
+    (permission === module + '.view' && permissions.some(item => item.startsWith(module + '.')))
+}
+

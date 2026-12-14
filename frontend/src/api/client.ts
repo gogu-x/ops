@@ -1,4 +1,5 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import { clearSession } from '../utils/sso'
 
 const api = axios.create({
   baseURL: '/api',
@@ -13,10 +14,9 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 
 api.interceptors.response.use(
   (response) => response,
-  async (error: AxiosError) => {
-    if(error.response?.status===401){
-      sessionStorage.removeItem('ops_access_token')
-      sessionStorage.removeItem('ops_user')
+  (error: AxiosError) => {
+    if (error.response?.status === 401) {
+      clearSession(sessionStorage)
       location.replace('/login')
     }
     return Promise.reject(error)

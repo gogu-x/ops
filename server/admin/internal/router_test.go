@@ -64,19 +64,88 @@ func TestRouterHealthAndAuthentication(t *testing.T) {
 		t.Fatalf("unauthenticated /api/me status = %d, want %d", unauthorized.Code, http.StatusUnauthorized)
 	}
 
-	for _, path := range []string{"/api/auth/login", "/api/users"} {
-		w := httptest.NewRecorder()
-		router.ServeHTTP(w, httptest.NewRequest("POST", path, nil))
-		if w.Code != 404 {
-			t.Fatal(path, w.Code)
-		}
-	}
 	pingRequest := httptest.NewRequest(http.MethodGet, "/api/admin/ping", nil)
 	pingRequest.Header.Set("Authorization", "Bearer admin")
 	ping := httptest.NewRecorder()
 	router.ServeHTTP(ping, pingRequest)
 	if ping.Code != http.StatusOK {
 		t.Fatalf("admin ping status = %d, want %d; body=%s", ping.Code, http.StatusOK, ping.Body.String())
+	}
+}
+
+func TestLocalAccountRoutesRemoved(t *testing.T) {
+	router := newTestActor(t).newRouter()
+	for _, route := range []struct{ method, path string }{
+		{http.MethodPost, "/api/auth/login"},
+		{http.MethodPost, "/api/auth/refresh"},
+		{http.MethodPost, "/api/auth/logout"},
+		{http.MethodGet, "/api/users"},
+		{http.MethodPost, "/api/users"},
+		{http.MethodPut, "/api/users/operator"},
+		{http.MethodPut, "/api/users/operator/password"},
+	} {
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, httptest.NewRequest(route.method, route.path, nil))
+		if w.Code != http.StatusNotFound {
+			t.Errorf("%s %s returned %d, want 404", route.method, route.path, w.Code)
+		}
+	}
+}
+
+func TestExchangeReturnsOnlyCenterOriginFromSuccessfulTicket(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		origin string
+		status int
+	}{
+		{"verified origin", "https://center.example.org:8443", http.StatusOK},
+		{"legacy response", "", http.StatusOK},
+		{"rejected ticket", "https://center.example.org", http.StatusUnauthorized},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			center := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != "POST" || r.URL.Path != "/api/v1/sso/exchange" || r.Header.Get("Authorization") != "Bearer ticket" {
+					t.Error("unexpected ticket exchange request")
+				}
+				var target struct{ App, Project string }
+				if json.NewDecoder(r.Body).Decode(&target) != nil || target.App != "ops" || target.Project != "" {
+					t.Errorf("invalid exchange target: %+v", target)
+				}
+				w.WriteHeader(tc.status)
+				body := map[string]any{"token": "session", "user": map[string]string{"username": "admin", "id": "admin"}}
+				if tc.origin != "" {
+					body["center_url"] = tc.origin
+				}
+				json.NewEncoder(w).Encode(body)
+			}))
+			defer center.Close()
+			t.Setenv("CENTER_URL", center.URL)
+			a := &AdminService{auth: newCenter()}
+			req := httptest.NewRequest("POST", "/api/sso/exchange?center_url=https://untrusted.example", nil)
+			req.Header.Set("Authorization", "Bearer ticket")
+			req.Header.Set("Referer", "https://untrusted.example/")
+			w := httptest.NewRecorder()
+			a.newRouter().ServeHTTP(w, req)
+			if w.Code != tc.status || strings.Contains(w.Body.String(), center.URL) || strings.Contains(w.Body.String(), "untrusted.example") {
+				t.Fatalf("unexpected exchange response: %d %s", w.Code, w.Body)
+			}
+			if tc.status != http.StatusOK {
+				if w.Body.Len() != 0 {
+					t.Fatal("failed exchange exposed response data")
+				}
+				return
+			}
+			var result struct {
+				Token     string  `json:"token"`
+				CenterURL *string `json:"center_url"`
+			}
+			if json.Unmarshal(w.Body.Bytes(), &result) != nil || result.Token != "session" {
+				t.Fatal("missing session")
+			}
+			if tc.origin == "" && result.CenterURL != nil || tc.origin != "" && (result.CenterURL == nil || *result.CenterURL != tc.origin) {
+				t.Fatalf("unexpected center_url in %s", w.Body)
+			}
+		})
 	}
 }
 
@@ -92,7 +161,7 @@ func TestRouterCORSPreflight(t *testing.T) {
 	}
 }
 
-func TestManagedUserProjectScopeAndPermissions(t *testing.T) {
+func TestCenterUserProjectScopeAndPermissions(t *testing.T) {
 	a := newTestActor(t)
 	router := a.newRouter()
 	ctx := context.Background()

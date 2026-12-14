@@ -45,8 +45,9 @@ func centerRequest(ctx context.Context, base, path, auth, project string) (cente
 }
 
 type centerReply struct {
-	Token string     `json:"token"`
-	User  model.User `json:"user"`
+	Token     string     `json:"token"`
+	User      model.User `json:"user"`
+	CenterURL string     `json:"center_url,omitempty"`
 }
 type centerClient struct{ base string }
 

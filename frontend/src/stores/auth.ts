@@ -1,7 +1,8 @@
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import api from '../api/client'
-import type { UserPermission } from '../api/users'
+import { hasUserPermission, type UserPermission } from '../utils/permissions'
+import { clearSession } from '../utils/sso'
 
 export interface User {
   id: string
@@ -12,42 +13,31 @@ export interface User {
   disabled: boolean
 }
 
-export function hasUserPermission(user: { role?: string; permissions?: string[] } | null, permission: UserPermission) {
-  if (user?.role === 'admin') return true
-  const permissions = user?.permissions || []
-  if (permissions.includes(permission)) return true
-  const module = permission.split('.')[0]
-  if (!['services', 'hosts', 'service_types'].includes(module)) return false
-  return permissions.includes(module + '.manage') ||
-    (permission === module + '.view' && permissions.some(item => item.startsWith(module + '.')))
-}
-
 export const useAuthStore = defineStore('auth', () => {
-  const accessToken = ref(sessionStorage.getItem('ops_access_token') || '')
   const user = ref<User | null>(JSON.parse(sessionStorage.getItem('ops_user') || 'null'))
-  const isAuthenticated = computed(() => Boolean(accessToken.value))
 
   function hasPermission(permission: UserPermission) {
     return hasUserPermission(user.value, permission)
   }
 
-  function clear() {
-    accessToken.value = ''
+  function logout() {
     user.value = null
-    sessionStorage.removeItem('ops_access_token')
-    sessionStorage.removeItem('ops_user')
+    clearSession(sessionStorage)
   }
 
   async function loadCurrentUser() {
-    if (!accessToken.value) return
+    const token = sessionStorage.getItem('ops_access_token')
+    if (!token) return
     try {
-      const { data } = await api.get('/me')
+      const { data } = await api.get<{ data: User }>('/me')
+      if (sessionStorage.getItem('ops_access_token') !== token) return
       user.value = data.data
       sessionStorage.setItem('ops_user', JSON.stringify(data.data))
-    } catch (error: any) {
-      if (error?.response?.status === 401) clear()
+    } catch {
+      // The API client clears the session on 401. Keep cached permissions on network errors.
+      if (!sessionStorage.getItem('ops_access_token')) user.value = null
     }
   }
 
-  return { accessToken,user,isAuthenticated,hasPermission,loadCurrentUser,logout:clear,clear }
+  return { user, hasPermission, loadCurrentUser, logout }
 })

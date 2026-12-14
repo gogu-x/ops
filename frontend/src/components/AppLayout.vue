@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
 import { Box, Clock, Collection, FolderOpened, Grid, Monitor, RefreshRight, SwitchButton, User } from '@element-plus/icons-vue'
 import { useAuthStore } from '../stores/auth'
 
@@ -29,7 +29,7 @@ const navigation = computed(() => {
 })
 async function logout() {
   try { await ElMessageBox.confirm('确定要退出登录吗？', '退出登录', { type: 'warning' }) } catch { return }
-  try { await auth.logout() } catch { ElMessage.warning('会话已在本机清除') }
+  auth.logout()
   await router.push('/login')
 }
 </script>

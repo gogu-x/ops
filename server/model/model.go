@@ -5,26 +5,24 @@ import (
 	"time"
 )
 
+// User is the operator identity returned by the project center.
 type User struct {
-	ID          string    `json:"id" bson:"_id"`
-	Username    string    `json:"username" bson:"username"`
-	Role        string    `json:"role" bson:"role"`
-	ProjectIDs  []string  `json:"project_ids" bson:"project_ids"`
-	Permissions []string  `json:"permissions" bson:"permissions"`
-	Disabled    bool      `json:"disabled" bson:"disabled"`
-	CreatedAt   time.Time `json:"created_at" bson:"created_at"`
+	ID          string   `json:"id"`
+	Username    string   `json:"username"`
+	Role        string   `json:"role"`
+	ProjectIDs  []string `json:"project_ids"`
+	Permissions []string `json:"permissions"`
+	Disabled    bool     `json:"disabled"`
 }
 
 const (
 	RoleAdmin = "admin"
 	RoleUser  = "user"
 
-	PermissionDashboardView             = "dashboard.view"
 	PermissionProjectsView              = "projects.view"
 	PermissionServicesView              = "services.view"
 	PermissionServicesManage            = "services.manage"
 	PermissionServiceTypesView          = "service_types.view"
-	PermissionServiceTypesManage        = "service_types.manage"
 	PermissionRolloutTemplatesManage    = "rollout_templates.manage"
 	PermissionHostsView                 = "hosts.view"
 	PermissionHostsManage               = "hosts.manage"
@@ -58,47 +56,6 @@ const (
 	PermissionServiceTypesEdit          = "service_types.edit"
 	PermissionServiceTypesDelete        = "service_types.delete"
 )
-
-var UserPermissions = []string{
-	PermissionDashboardView,
-	PermissionProjectsView,
-	PermissionServicesView,
-	PermissionServicesManage,
-	PermissionServiceTypesView,
-	PermissionServiceTypesManage,
-	PermissionRolloutTemplatesManage,
-	PermissionHostsView,
-	PermissionHostsManage,
-	PermissionServicesCreate,
-	PermissionServicesEdit,
-	PermissionServicesDelete,
-	PermissionServicesDeploy,
-	PermissionServicesStart,
-	PermissionServicesStop,
-	PermissionServicesRestart,
-	PermissionServicesUpdateImage,
-	PermissionServicesRemoveContainer,
-	PermissionServicesRollback,
-	PermissionServicesBatch,
-	PermissionServicesEnvironmentCreate,
-	PermissionServicesEnvironmentEdit,
-	PermissionServicesEnvironmentDelete,
-	PermissionServicesRolloutCreate,
-	PermissionServicesRolloutPause,
-	PermissionServicesRolloutResume,
-	PermissionServicesRolloutRetry,
-	PermissionServicesAutoCreate,
-	PermissionServicesAutoEdit,
-	PermissionServicesAutoEnable,
-	PermissionServicesAutoDisable,
-	PermissionHostsCreate,
-	PermissionHostsEdit,
-	PermissionHostsTest,
-	PermissionHostsDelete,
-	PermissionServiceTypesCreate,
-	PermissionServiceTypesEdit,
-	PermissionServiceTypesDelete,
-}
 
 func (u User) HasProject(projectID string) bool {
 	if u.Role == RoleAdmin {
