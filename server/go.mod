@@ -6,7 +6,7 @@ require (
 	github.com/docker/docker v27.5.1+incompatible
 	github.com/docker/go-connections v0.5.0
 	github.com/gin-gonic/gin v1.11.0
-	github.com/gogu-x/tree v0.6.0
+	github.com/gogu-x/tree v0.7.0
 	github.com/google/uuid v1.6.0
 	github.com/urfave/cli/v3 v3.9.0
 	go.mongodb.org/mongo-driver/v2 v2.9.1
