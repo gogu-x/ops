@@ -5,22 +5,25 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc -b && vite build",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@element-plus/icons-vue": "^2.3.1",
-    "axios": "1.8.4",
-    "element-plus": "2.9.6",
-    "pinia": "3.0.1",
-    "vue": "3.5.13",
-    "vue-router": "4.5.0"
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "antd": "^6.7.3",
+    "@ant-design/icons": "^6.3.4",
+    "mobx": "^6.15.0",
+    "mobx-react-lite": "^4.1.1",
+    "dayjs": "^1.11.13"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "5.2.3",
-    "typescript": "5.8.2",
-    "vite": "6.2.2",
-    "vue-tsc": "2.2.8"
+    "@types/react": "^19.2.10",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.9.3",
+    "vite": "^6.2.2"
   }
 }

@@ -1,13 +1,20 @@
 import { defineConfig } from 'vite'
-import vue from '@vitejs/plugin-vue'
+import react from '@vitejs/plugin-react'
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [react()],
   server: {
-    port: 5173,
+    host: '0.0.0.0',
+    port: 5174,
     proxy: {
-      '/api': 'http://127.0.0.1:10001',
-      '/health': 'http://127.0.0.1:10001',
+      '/api': {
+        target: 'http://127.0.0.1:10001',
+        changeOrigin: true,
+      },
+      '/health': {
+        target: 'http://127.0.0.1:10001',
+        changeOrigin: true,
+      },
     },
   },
 })

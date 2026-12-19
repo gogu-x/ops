@@ -1,0 +1,44 @@
+.gp-drawer {
+  --gp-pad: 24px;
+  --gp-tint: color-mix(in srgb, var(--accent) 7%, white);
+  --gp-surface: #f7f8fa;
+  --gp-text: #475467;
+  --gp-danger: #bd3c38;
+  font-variant-numeric: tabular-nums;
+}
+.gp-drawer .ant-drawer-body {padding:0; overflow:hidden; min-height:0; display:flex; flex-direction:column}
+.gp-drawer .ant-drawer-header {padding:18px var(--gp-pad); border-bottom:1px solid var(--line)}
+.gp-drawer .gp-heading {display:flex; align-items:center; gap:12px; min-width:0}
+.gp-heading .gp-icon {flex:none; display:grid; place-items:center; width:40px; height:40px; color:var(--accent); background:var(--gp-tint); border-radius:10px; font-size:19px}
+.gp-drawer .gp-heading div>span:not(.anticon) {display:block; font-weight:400; color:var(--muted); font-size:12px; line-height:18px; overflow-wrap:anywhere}
+.gp-drawer .gp-heading h2 {color:var(--ink); margin:1px 0 0; line-height:24px; font-size:17px; font-weight:650}
+.gp-drawer .gp-sheet {display:flex; flex-direction:column; margin:0; width:100%; height:100%; min-height:0; color:var(--ink); font-size:14px}
+.gp-scroll {padding:0 var(--gp-pad); min-height:0; overflow-y:auto; flex:1; overscroll-behavior:contain}
+.gp-group {display:flex; flex-direction:column; gap:14px; padding:18px 0}
+.gp-group+.gp-group {border-top:1px solid var(--line)}
+.gp-group-title {display:flex; justify-content:space-between; align-items:baseline; gap:10px}
+.gp-group-title h3 {font-size:14.5px; color:var(--ink); line-height:22px; font-weight:600; margin:0}
+.gp-group-title>span {font-size:12px; color:var(--muted)}
+.gp-field {display:flex; flex-direction:column; font-weight:500; font-size:13px; gap:6px; min-width:0; color:var(--gp-text)}
+.gp-field .ant-input-number, .gp-field .ant-select, .gp-field .ant-picker {width:100%; font-weight:400}
+.gp-field .ant-input {font-weight:400}
+.gp-field small {font-weight:400; font-size:12px; color:var(--soft); line-height:1.5}
+.gp-caption {font-size:13px; line-height:1.6; color:var(--muted)}
+.gp-pair {display:grid; grid-template-columns:1fr 1fr; gap:14px}
+.gp-note {display:flex; align-items:flex-start; gap:9px; font-size:13px; line-height:1.6; background:var(--gp-surface); color:var(--gp-text); padding:11px 13px; border-radius:10px}
+.gp-note>.anticon {font-size:15px; margin-top:3px; flex:none; color:var(--accent)}
+.gp-note.gp-warning {background:#fff7ea; color:#92520d}
+.gp-warning>.anticon {color:#b87517}
+.gp-data {margin:0; display:grid; grid-template-columns:auto 1fr; gap:10px 18px; font-size:13px}
+.gp-data dt {color:var(--muted)}
+.gp-data dd {text-align:right; margin:0; color:var(--ink); font-weight:500; overflow-wrap:anywhere; white-space:pre-wrap}
+.gp-drawer .sheetEnd {flex:none; display:flex; align-items:center; justify-content:flex-end; gap:10px; padding:14px var(--gp-pad) calc(14px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:white}
+.gp-drawer .sheetEnd .ant-btn {min-width:80px}
+.gp-drawer .gp-tabs {display:flex; flex-direction:column; flex:1; min-height:0}
+.gp-drawer .gp-tabs .ant-tabs-nav {margin:0; padding:0 var(--gp-pad); border-bottom:1px solid var(--line)}
+.gp-drawer .gp-tabs .ant-tabs-content-holder {flex:1; min-height:0; overflow-y:auto}
+.gp-drawer .gp-tabs .ant-tabs-content, .gp-drawer .gp-tabs .ant-tabs-tabpane {height:100%}
+@media(max-width:520px) {
+  .gp-drawer {--gp-pad:16px}
+  .gp-pair {grid-template-columns:1fr}
+}
